@@ -6,6 +6,7 @@ st.set_page_config(page_title="Spam Email Detector", page_icon="📧")
 
 MODEL_PATH = "logistic_regression_model.pkl"
 VECTORIZER_PATH = "tfidf_vectorizer.pkl"
+SPAM_THRESHOLD = 0.30  # mark as spam if spam probability is 30% or higher
 
 
 @st.cache_resource
@@ -28,17 +29,8 @@ except Exception as e:
     st.stop()
 
 
-
-
-def fill_example(name):
-    st.session_state["subject"], st.session_state["message"] = EXAMPLES[name]
-
-
 # ---------- UI ----------
 st.title("📧 Spam Email Detector")
-
-
-
 
 subject = st.text_input("Subject", key="subject")
 message = st.text_area("Email body", height=220, key="message")
@@ -47,17 +39,13 @@ if st.button("Check email", type="primary"):
     if not subject.strip() and not message.strip():
         st.warning("Please enter a subject and/or a message.")
     else:
-        # Same text construction as training: Subject + " " + Message
         email_text = subject + " " + message
-
-        # transform only (never fit) -- same as x_test_vec = vectorizer.transform(x_test)
         email_vec = vectorizer.transform([email_text])
 
-        pred = int(model.predict(email_vec)[0])
         spam_idx = list(model.classes_).index(1)
         spam_prob = float(model.predict_proba(email_vec)[0][spam_idx])
 
-        if pred == 1:
+        if spam_prob >= SPAM_THRESHOLD:
             st.error(f"🚨 SPAM  (spam probability: {spam_prob:.1%})")
         else:
             st.success(f"✅ NOT SPAM  (spam probability: {spam_prob:.1%})")
